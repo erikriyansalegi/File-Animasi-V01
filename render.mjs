@@ -106,7 +106,7 @@ try {
 
   const url = pathToFileURL(path.join(here, 'index.html')).href
     + `?q=${args.q || 'high'}&w=${W}&h=${H}&sub=0`;
-  await page.goto(url);
+  await page.goto(url, { timeout: 0, waitUntil: 'domcontentloaded' });
   await page.waitForFunction('window.app && window.app.ready', { timeout: 600000 });
 
   console.log('Browser:', executablePath);
