@@ -110,11 +110,26 @@ try {
   await page.waitForFunction('window.app && window.app.ready', { timeout: 600000 });
 
   console.log('Browser:', executablePath);
-  console.log('GPU:', await page.evaluate(() => {
+  const gpu = await page.evaluate(() => {
     const context = app.renderer.getContext();
     const debug = context.getExtension('WEBGL_debug_renderer_info');
     return debug ? context.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'tidak diketahui';
-  }));
+  });
+  console.log('GPU:', gpu);
+
+  if (/swiftshader/i.test(gpu)) {
+    await page.evaluate(() => {
+      app.q.msaa = 0;
+      app.q.ssao = false;
+      app.q.dof = false;
+      app.q.bloom = false;
+      app.q.fxaa = false;
+      app.q.shadow = 0;
+      app.renderer.shadowMap.enabled = false;
+      app.size();
+    });
+    console.log('SwiftShader terdeteksi: efek berat dan shadow dimatikan.');
+  }
 
   const ffmpegArgs = [
     '-y',
@@ -185,7 +200,7 @@ try {
     const time = S0 + frame / FPS;
     const base64 = await page.evaluate(async currentTime => {
       await app.renderAt(currentTime, 1 / 30);
-      return app.renderer.domElement.toDataURL('image/jpeg', 1).slice(23);
+      return app.renderer.domElement.toDataURL('image/jpeg', 0.85).slice(23);
     }, time);
 
     const canContinue = ffmpeg.stdin.write(Buffer.from(base64, 'base64'));

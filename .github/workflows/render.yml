@@ -45,8 +45,8 @@ jobs:
           --h 2160
           --fps 30
           --q high
-          --crf 12
-          --preset medium
+          --crf 18
+          --preset veryfast
           --out Video01_3840x2160.mp4
 
       - name: Upload MP4 artifact
