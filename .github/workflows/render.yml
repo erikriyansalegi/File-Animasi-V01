@@ -1,0 +1,58 @@
+name: Render Video 4K
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pw-browsers
+        run: |
+          npx --yes playwright@1.52.0 install --with-deps chromium
+          CHROME_PATH="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome -path '*chrome-linux*' -print -quit)"
+          if [ -z "$CHROME_PATH" ]; then
+            echo "Chromium executable tidak ditemukan." >&2
+            exit 1
+          fi
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Render video 4K
+        run: >
+          node render.mjs
+          --w 3840
+          --h 2160
+          --fps 30
+          --q high
+          --crf 12
+          --preset medium
+          --out Video01_3840x2160.mp4
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Video01-4K
+          path: Video01_3840x2160.mp4
+          if-no-files-found: error
+          retention-days: 7

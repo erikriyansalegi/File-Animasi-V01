@@ -1,0 +1,10 @@
+node_modules/
+
+# Output render sementara
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.part
+*.tmp
