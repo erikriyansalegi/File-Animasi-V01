@@ -18,7 +18,8 @@ if (args.help) {
   console.log(`Pemakaian: node render.mjs [opsi]
   --w 3840 --h 2160     resolusi (default 3840x2160)
   --fps 30              frame per detik
-  --from -3 --to 558.68 rentang detik SRT
+  --start 0 --end 561 rentang waktu render
+  --from -3 --to 558.68 alias lama untuk rentang SRT
   --out hasil.mp4       nama file
   --audio mix.wav       pakai audio custom (default: Narasi.wav + Musik_Ratih_V01_DUCKING.mp3)
   --noaudio             render tanpa audio
@@ -33,8 +34,12 @@ if (args.help) {
 const W = +args.w || 3840;
 const H = +args.h || 2160;
 const FPS = +args.fps || 30;
-const S0 = args.from !== undefined ? +args.from : -3;
-const S1 = args.to !== undefined ? +args.to : 558.68;
+const S0 = args.start !== undefined
+  ? +args.start
+  : args.from !== undefined ? +args.from : -3;
+const S1 = args.end !== undefined
+  ? +args.end
+  : args.to !== undefined ? +args.to : 558.68;
 const OUT = args.out || `Video01_${W}x${H}.mp4`;
 const audioOffset = Math.max(0, S0 + 3);
 
@@ -45,7 +50,7 @@ if (!Number.isFinite(FPS) || FPS <= 0) {
   throw new Error('--fps harus berupa angka positif.');
 }
 if (!Number.isFinite(S0) || !Number.isFinite(S1) || S1 <= S0) {
-  throw new Error('Rentang --from/--to tidak valid.');
+  throw new Error('Rentang --start/--end atau --from/--to tidak valid.');
 }
 if (args.audio === true) {
   throw new Error('--audio membutuhkan path file audio.');

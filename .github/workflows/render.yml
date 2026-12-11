@@ -6,7 +6,27 @@ on:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        include:
+          - { part: "01", start: "0", end: "37.4" }
+          - { part: "02", start: "37.4", end: "74.8" }
+          - { part: "03", start: "74.8", end: "112.2" }
+          - { part: "04", start: "112.2", end: "149.6" }
+          - { part: "05", start: "149.6", end: "187" }
+          - { part: "06", start: "187", end: "224.4" }
+          - { part: "07", start: "224.4", end: "261.8" }
+          - { part: "08", start: "261.8", end: "299.2" }
+          - { part: "09", start: "299.2", end: "336.6" }
+          - { part: "10", start: "336.6", end: "374" }
+          - { part: "11", start: "374", end: "411.4" }
+          - { part: "12", start: "411.4", end: "448.8" }
+          - { part: "13", start: "448.8", end: "486.2" }
+          - { part: "14", start: "486.2", end: "523.6" }
+          - { part: "15", start: "523.6", end: "561" }
 
     steps:
       - name: Checkout repository
@@ -38,7 +58,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Render video 4K
+      - name: Render 4K part
         run: >
           node render.mjs
           --w 3840
@@ -47,12 +67,80 @@ jobs:
           --q high
           --crf 18
           --preset veryfast
-          --out Video01_3840x2160.mp4
+          --start "${{ matrix.start }}"
+          --end "${{ matrix.end }}"
+          --out "part_${{ matrix.part }}.mp4"
+          --noaudio
 
-      - name: Upload MP4 artifact
+      - name: Upload part artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: part_${{ matrix.part }}.mp4
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    runs-on: ubuntu-24.04
+    needs: render
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Download all render parts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+          merge-multiple: true
+
+      - name: Merge parts and add audio
+        run: |
+          count="$(find parts -maxdepth 1 -type f -name 'part_*.mp4' | wc -l)"
+          if [ "$count" -ne 15 ]; then
+            echo "Diharapkan 15 part, ditemukan $count." >&2
+            exit 1
+          fi
+
+          export LC_ALL=C
+          for file in parts/part_*.mp4; do
+            printf "file '%s'\n" "$file"
+          done > concat.txt
+
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy merged_video.mp4
+
+          ffmpeg -y \
+            -i merged_video.mp4 \
+            -i Narasi.wav \
+            -i Musik_Ratih_V01_DUCKING.mp3 \
+            -filter_complex \
+            "[1:a:0]aformat=sample_rates=48000[narration];\
+             [2:a:0]aformat=sample_rates=48000[music];\
+             [narration][music]amix=inputs=2:duration=longest:\
+             dropout_transition=0:normalize=0[audio]" \
+            -map 0:v:0 \
+            -map "[audio]" \
+            -c:v copy \
+            -c:a aac \
+            -b:a 320k \
+            -shortest \
+            -movflags +faststart \
+            Video01_4K.mp4
+
+          rm -r parts
+          rm concat.txt merged_video.mp4
+
+      - name: Upload final 4K video
         uses: actions/upload-artifact@v4
         with:
           name: Video01-4K
-          path: Video01_3840x2160.mp4
+          path: Video01_4K.mp4
           if-no-files-found: error
           retention-days: 7
