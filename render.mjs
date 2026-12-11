@@ -16,14 +16,14 @@ const args = Object.fromEntries(
 
 if (args.help) {
   console.log(`Pemakaian: node render.mjs [opsi]
-  --w 3840 --h 2160     resolusi (default 3840x2160)
+  --w 1920 --h 1080     resolusi (default 1920x1080)
   --fps 30              frame per detik
   --start 0 --end 561 rentang waktu render
   --from -3 --to 558.68 alias lama untuk rentang SRT
   --out hasil.mp4       nama file
   --audio mix.wav       pakai audio custom (default: Narasi.wav + Musik_Ratih_V01_DUCKING.mp3)
   --noaudio             render tanpa audio
-  --crf 15 --preset medium
+  --crf 15 --preset fast
   --q high|med|low      kualitas 3D (default high)
   --soft                paksa render CPU
   --show                tampilkan jendela browser
@@ -31,8 +31,8 @@ if (args.help) {
   process.exit(0);
 }
 
-const W = +args.w || 3840;
-const H = +args.h || 2160;
+const W = +args.w || 1920;
+const H = +args.h || 1080;
 const FPS = +args.fps || 30;
 const S0 = args.start !== undefined
   ? +args.start

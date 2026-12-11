@@ -6,7 +6,7 @@ on:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 15
@@ -58,15 +58,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Render 4K part
+      - name: Render 1080p part
         run: >
           node render.mjs
-          --w 3840
-          --h 2160
+          --w 1920
+          --h 1080
           --fps 30
           --q high
-          --crf 18
-          --preset veryfast
+          --crf 15
+          --preset fast
           --start "${{ matrix.start }}"
           --end "${{ matrix.end }}"
           --out "part_${{ matrix.part }}.mp4"
@@ -127,20 +127,24 @@ jobs:
              dropout_transition=0:normalize=0[audio]" \
             -map 0:v:0 \
             -map "[audio]" \
-            -c:v copy \
+            -c:v libx264 \
+            -crf 15 \
+            -preset fast \
+            -profile:v high \
+            -pix_fmt yuv420p \
             -c:a aac \
             -b:a 320k \
             -shortest \
             -movflags +faststart \
-            Video01_4K.mp4
+            Video01_1080p.mp4
 
           rm -r parts
           rm concat.txt merged_video.mp4
 
-      - name: Upload final 4K video
+      - name: Upload final 1080p video
         uses: actions/upload-artifact@v4
         with:
-          name: Video01-4K
-          path: Video01_4K.mp4
+          name: Video01-1080p
+          path: Video01_1080p.mp4
           if-no-files-found: error
           retention-days: 7
